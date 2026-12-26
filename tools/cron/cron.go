@@ -146,12 +146,15 @@ func (c *Cron) Stop() {
 func (c *Cron) Start() {
 	c.Stop()
 
+	// keep a local reference to the ticker so that the goroutine doesn't read
+	// c.ticker without the lock (a concurrent Start/Stop replaces or clears it)
 	c.Lock()
-	c.ticker = time.NewTicker(c.interval)
+	ticker := time.NewTicker(c.interval)
+	c.ticker = ticker
 	c.Unlock()
 
 	go func() {
-		for t := range c.ticker.C {
+		for t := range ticker.C {
 			c.runDue(t)
 		}
 	}()

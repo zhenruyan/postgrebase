@@ -2,6 +2,7 @@ package cron
 
 import (
 	"encoding/json"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -199,15 +200,14 @@ func TestCronStartStop(t *testing.T) {
 
 	c.SetInterval(1 * time.Second)
 
-	test1 := 0
-	test2 := 0
+	var test1, test2 atomic.Int32
 
 	c.Add("test1", "* * * * *", func() {
-		test1++
+		test1.Add(1)
 	})
 
 	c.Add("test2", "* * * * *", func() {
-		test2++
+		test2.Add(1)
 	})
 
 	expectedCalls := 3
@@ -222,11 +222,11 @@ func TestCronStartStop(t *testing.T) {
 	c.Stop()
 	c.Stop()
 
-	if test1 != expectedCalls {
-		t.Fatalf("Expected %d test1, got %d", expectedCalls, test1)
+	if int(test1.Load()) != expectedCalls {
+		t.Fatalf("Expected %d test1, got %d", expectedCalls, test1.Load())
 	}
-	if test2 != expectedCalls {
-		t.Fatalf("Expected %d test2, got %d", expectedCalls, test2)
+	if int(test2.Load()) != expectedCalls {
+		t.Fatalf("Expected %d test2, got %d", expectedCalls, test2.Load())
 	}
 
 	// resume for ~5 seconds
@@ -236,10 +236,10 @@ func TestCronStartStop(t *testing.T) {
 
 	expectedCalls += 5
 
-	if test1 != expectedCalls {
-		t.Fatalf("Expected %d test1, got %d", expectedCalls, test1)
+	if int(test1.Load()) != expectedCalls {
+		t.Fatalf("Expected %d test1, got %d", expectedCalls, test1.Load())
 	}
-	if test2 != expectedCalls {
-		t.Fatalf("Expected %d test2, got %d", expectedCalls, test2)
+	if int(test2.Load()) != expectedCalls {
+		t.Fatalf("Expected %d test2, got %d", expectedCalls, test2.Load())
 	}
 }
